@@ -105,12 +105,14 @@ function Index() {
             </figcaption>
           </figure>
           <div>
-            <p className="flex items-center gap-2.5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
-              <span className="size-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
-              Hora marcada · Sem fila de espera
-            </p>
-            <h1 className="mt-5 max-w-[13ch] font-display text-[2.75rem] font-semibold leading-[1.04] tracking-tight text-balance md:text-[4rem]">
-              Marca o horário, chega e senta.
+            <h1>
+              <span className="flex items-center gap-2.5 font-sans text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                <span className="size-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
+                Barbearia em Guarapuava · Sem fila
+              </span>
+              <span className="mt-5 block max-w-[13ch] font-display text-[2.75rem] font-semibold leading-[1.04] tracking-tight text-balance md:text-[4rem]">
+                Marca o horário, chega e senta.
+              </span>
             </h1>
             <p className="mt-5 max-w-[26rem] text-lg leading-relaxed text-muted-foreground">
               Escolhe o serviço, o barbeiro e a hora pelo celular, em poucos toques. A confirmação
