@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
-import { Clock, MapPin, MessageCircle } from "lucide-react";
+import { ArrowDown, Clock, MapPin, MessageCircle } from "lucide-react";
 
 import { BookingFlow } from "@/components/booking-flow";
 import { Button } from "@/components/ui/button";
@@ -58,40 +58,85 @@ function Index() {
 
   return (
     <div className="min-h-screen pb-28">
-      <header className="mx-auto flex max-w-5xl items-baseline justify-between px-5 py-4">
-        <p className="font-display text-xl font-semibold tracking-tight">{SHOP.name}</p>
-        <p className="text-sm text-muted-foreground">{SHOP.city}</p>
+      <header className="mx-auto max-w-5xl px-5">
+        <div className="flex items-baseline justify-between gap-4 border-b border-border py-5 md:grid md:grid-cols-[1fr_auto_1fr]">
+          <p className="font-display text-xl font-semibold tracking-tight">{SHOP.name}</p>
+          <nav aria-label="Principal" className="hidden items-baseline gap-8 text-sm md:flex">
+            <a href="#servicos" className="text-muted-foreground transition-colors hover:text-foreground">
+              Serviços
+            </a>
+            <a href="#quem" className="text-muted-foreground transition-colors hover:text-foreground">
+              Equipe
+            </a>
+            <button
+              type="button"
+              onClick={() => startBooking(null)}
+              className="font-medium underline decoration-brand decoration-2 underline-offset-[6px] transition-colors hover:text-primary"
+            >
+              Agendar
+            </button>
+          </nav>
+          <p className="text-sm text-muted-foreground md:text-right">{SHOP.city}</p>
+        </div>
       </header>
 
       <main className="mx-auto max-w-5xl px-5">
-        <section className="grid gap-6 md:grid-cols-2 md:items-center md:gap-10">
-          <img
-            src={SHOP.heroPhoto}
-            alt={`Interior da ${SHOP.name}`}
-            width={1152}
-            height={1440}
-            fetchPriority="high"
-            className="aspect-[5/4] w-full rounded-3xl object-cover md:order-2 md:aspect-[4/5]"
-          />
+        <section className="grid gap-8 pt-6 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:items-center md:gap-14 md:pt-12">
+          <figure className="md:order-2">
+            <img
+              src={SHOP.heroPhoto}
+              alt={`Interior da ${SHOP.name}`}
+              width={1152}
+              height={1440}
+              fetchPriority="high"
+              className="aspect-[5/4] w-full rounded-3xl object-cover md:aspect-[4/5]"
+            />
+            <figcaption className="mt-3 flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="h-px w-8 shrink-0 bg-border" aria-hidden="true" />
+              Atendimento com hora marcada · Centro, Guarapuava
+            </figcaption>
+          </figure>
           <div>
-            <h1 className="font-display text-4xl font-semibold leading-[1.05] tracking-tight text-balance md:text-6xl">
+            <p className="flex items-center gap-2.5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+              <span className="size-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />
+              Hora marcada · Sem fila de espera
+            </p>
+            <h1 className="mt-5 max-w-[13ch] font-display text-[2.75rem] font-semibold leading-[1.04] tracking-tight text-balance md:text-[4rem]">
               Marca o horário, chega e senta.
             </h1>
-            <p className="mt-4 max-w-md text-lg text-muted-foreground">
-              Aqui ninguém fica esperando no banco. Você escolhe o serviço e a hora pelo celular e a
-              cadeira fica guardada no seu nome.
+            <p className="mt-5 max-w-[26rem] text-lg leading-relaxed text-muted-foreground">
+              Escolhe o serviço, o barbeiro e a hora pelo celular, em poucos toques. A confirmação
+              sai na hora e a cadeira fica guardada no seu nome.
             </p>
-            <div className="mt-6 hidden gap-3 md:flex">
-              <Button variant="brand" className="h-12 px-8 text-base" onClick={() => startBooking(null)}>
+            <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
+              <Button
+                variant="brand"
+                className="hidden h-12 rounded-full px-8 text-base shadow-none md:inline-flex"
+                onClick={() => startBooking(null)}
+              >
                 Agendar horário
               </Button>
+              <a
+                href="#servicos"
+                className="group inline-flex items-center gap-2 text-sm font-medium underline decoration-border underline-offset-[6px] transition-colors hover:decoration-foreground"
+              >
+                Ver serviços e valores
+                <ArrowDown
+                  className="size-4 text-muted-foreground transition-transform group-hover:translate-y-0.5"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
+              </a>
             </div>
-            <p className="mt-5 flex items-start gap-2 text-sm">
-              <MapPin className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
-              <span>
+            <p className="mt-9 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 border-t border-border pt-5 text-sm">
+              <MapPin className="mt-0.5 size-4 text-brand" strokeWidth={1.5} aria-hidden="true" />
+              <span className="min-w-0">
                 {SHOP.addressLine}
                 <br />
-                <a href="#onde" className="text-muted-foreground underline underline-offset-4">
+                <a
+                  href="#onde"
+                  className="text-muted-foreground underline decoration-border underline-offset-4 transition-colors hover:text-foreground"
+                >
                   Ver no mapa
                 </a>
               </span>
@@ -100,7 +145,7 @@ function Index() {
         </section>
 
         <section className="mt-14" aria-labelledby="servicos">
-          <h2 id="servicos" className="font-display text-2xl font-semibold">
+          <h2 id="servicos" className="scroll-mt-8 font-display text-2xl font-semibold">
             Serviços e preços
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">Toque num serviço para já escolher o horário.</p>
@@ -130,7 +175,7 @@ function Index() {
         </section>
 
         <section className="mt-14" aria-labelledby="quem">
-          <h2 id="quem" className="font-display text-2xl font-semibold">
+          <h2 id="quem" className="scroll-mt-8 font-display text-2xl font-semibold">
             Quem corta
           </h2>
           <ul className="mt-4 grid grid-cols-2 gap-3 md:max-w-xl">
