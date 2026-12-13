@@ -30,6 +30,7 @@ export type Database = {
           price_cents: number
           service_id: string
           service_name: string
+          shop_id: string
           source: string
           starts_at: string
           status: string
@@ -51,6 +52,7 @@ export type Database = {
           price_cents: number
           service_id: string
           service_name: string
+          shop_id?: string
           source?: string
           starts_at: string
           status?: string
@@ -71,6 +73,7 @@ export type Database = {
           price_cents?: number
           service_id?: string
           service_name?: string
+          shop_id?: string
           source?: string
           starts_at?: string
           status?: string
@@ -91,6 +94,13 @@ export type Database = {
             referencedRelation: "services"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "appointments_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
         ]
       }
       barbers: {
@@ -101,6 +111,7 @@ export type Database = {
           id: string
           name: string
           note: string
+          shop_id: string
           sort_order: number
         }
         ComputedFields: never
@@ -111,6 +122,7 @@ export type Database = {
           id?: string
           name: string
           note?: string
+          shop_id?: string
           sort_order?: number
         }
         Update: {
@@ -120,15 +132,25 @@ export type Database = {
           id?: string
           name?: string
           note?: string
+          shop_id?: string
           sort_order?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "barbers_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       business_hours: {
         Row: {
           closes: string
           id: string
           opens: string
+          shop_id: string
           weekday: number
         }
         ComputedFields: never
@@ -136,31 +158,52 @@ export type Database = {
           closes: string
           id?: string
           opens: string
+          shop_id?: string
           weekday: number
         }
         Update: {
           closes?: string
           id?: string
           opens?: string
+          shop_id?: string
           weekday?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "business_hours_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       panel_owner_emails: {
         Row: {
           created_at: string
           email: string
+          shop_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           email: string
+          shop_id?: string
         }
         Update: {
           created_at?: string
           email?: string
+          shop_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "panel_owner_emails_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       services: {
         Row: {
@@ -171,6 +214,7 @@ export type Database = {
           id: string
           name: string
           price_cents: number
+          shop_id: string
           sort_order: number
         }
         ComputedFields: never
@@ -182,6 +226,7 @@ export type Database = {
           id?: string
           name: string
           price_cents: number
+          shop_id?: string
           sort_order?: number
         }
         Update: {
@@ -192,7 +237,44 @@ export type Database = {
           id?: string
           name?: string
           price_cents?: number
+          shop_id?: string
           sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "services_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shops: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          owner_email: string | null
+          slug: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          owner_email?: string | null
+          slug: string
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          owner_email?: string | null
+          slug?: string
+          status?: string
         }
         Relationships: []
       }
@@ -204,6 +286,7 @@ export type Database = {
           external_calendar_event_id: string | null
           id: string
           reason: string
+          shop_id: string
           starts_at: string
         }
         ComputedFields: never
@@ -214,6 +297,7 @@ export type Database = {
           external_calendar_event_id?: string | null
           id?: string
           reason?: string
+          shop_id?: string
           starts_at: string
         }
         Update: {
@@ -223,6 +307,7 @@ export type Database = {
           external_calendar_event_id?: string | null
           id?: string
           reason?: string
+          shop_id?: string
           starts_at?: string
         }
         Relationships: [
@@ -231,6 +316,13 @@ export type Database = {
             columns: ["barber_id"]
             isOneToOne: false
             referencedRelation: "barbers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "time_blocks_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
             referencedColumns: ["id"]
           },
         ]
