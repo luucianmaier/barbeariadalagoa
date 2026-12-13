@@ -1,6 +1,7 @@
 // DADOS DE EXEMPLO — troque tudo aqui pelos dados reais da barbearia.
 // Serviços, barbeiros e horários de funcionamento ficam no banco de dados.
 import heroPhoto from "@/assets/hero-barbearia.jpg";
+import teamBackdrop from "@/assets/fundo-equipe.jpg";
 import marceloPhoto from "@/assets/barbeiro-marcelo.jpg";
 import duduPhoto from "@/assets/barbeiro-dudu.jpg";
 
@@ -17,6 +18,8 @@ export const SHOP = {
   instagram: "@barbeariadalagoa",
   /** Foto principal (fachada ou interior). */
   heroPhoto,
+  /** Foto de fundo da seção "Quem corta" (detalhe do espaço, sem pessoas). */
+  teamBackdrop,
 } as const;
 
 /** Foto de cada barbeiro, pelo id do barbeiro no banco. */

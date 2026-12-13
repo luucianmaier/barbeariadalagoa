@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { getShopData } from "@/lib/booking.functions";
 import { formatDuration, formatHour, formatPrice } from "@/lib/schedule";
 import { BARBER_PHOTOS, SHOP } from "@/lib/shop";
+import { cn } from "@/lib/utils";
 
 const shopQuery = queryOptions({ queryKey: ["shop"], queryFn: () => getShopData() });
 const TITLE = `${SHOP.name} — Guarapuava | Agende seu horário`;
@@ -149,57 +150,97 @@ function Index() {
             Serviços e preços
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">Toque num serviço para já escolher o horário.</p>
-          <ul className="mt-4 grid gap-2 md:grid-cols-2">
-            {shop.services.map((s) => (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  onClick={() => startBooking(s.id)}
-                  className="grid h-full w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-3 rounded-2xl border border-border bg-card p-4 text-left transition-colors hover:border-primary"
-                >
-                  <span className="min-w-0">
-                    <span className="block font-semibold">{s.name}</span>
-                    <span className="mt-0.5 block text-sm text-muted-foreground">{s.description}</span>
-                    <span className="mt-2 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                      <Clock className="size-3.5" aria-hidden="true" />
-                      {formatDuration(s.duration_min)}
+          <ul className="mt-5 grid gap-2.5 md:grid-cols-2">
+            {shop.services.map((s) => {
+              const selected = serviceId === s.id;
+              return (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => startBooking(s.id)}
+                    className={cn(
+                      "grid h-full w-full grid-cols-[minmax(0,1fr)_auto] content-start items-baseline gap-x-4 rounded-xl border px-4 py-3.5 text-left transition-colors active:bg-secondary",
+                      selected
+                        ? "border-primary bg-brand-soft/45"
+                        : "border-border bg-card hover:border-primary/50",
+                    )}
+                  >
+                    <span className="min-w-0 text-[1.0625rem] font-semibold leading-snug">{s.name}</span>
+                    <span className="shrink-0 font-display text-lg font-semibold tabular-nums">
+                      {formatPrice(s.price_cents)}
                     </span>
-                  </span>
-                  <span className="shrink-0 font-display text-lg font-semibold">
-                    {formatPrice(s.price_cents)}
-                  </span>
-                </button>
-              </li>
-            ))}
+                    <span className="col-span-2 mt-1 text-sm leading-snug text-muted-foreground">
+                      {s.description}
+                    </span>
+                    <span className="col-span-2 mt-2.5 flex items-center justify-between gap-3 text-[0.8125rem] text-muted-foreground">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+                        {formatDuration(s.duration_min)}
+                      </span>
+                      {selected ? (
+                        <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                          <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
+                          Escolhido
+                        </span>
+                      ) : null}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </section>
 
-        <section className="mt-14" aria-labelledby="quem">
-          <h2 id="quem" className="scroll-mt-8 font-display text-2xl font-semibold">
-            Quem corta
-          </h2>
-          <ul className="mt-4 grid grid-cols-2 gap-3 md:max-w-xl">
-            {shop.barbers.map((b) => (
-              <li key={b.id} className="overflow-hidden rounded-2xl border border-border bg-card">
-                {BARBER_PHOTOS[b.id] ? (
-                  <img
-                    src={BARBER_PHOTOS[b.id]}
-                    alt={b.name}
-                    width={560}
-                    height={560}
-                    loading="lazy"
-                    className="aspect-square w-full object-cover"
-                  />
-                ) : (
-                  <div className="aspect-square w-full bg-brand-soft" />
-                )}
-                <div className="p-3">
-                  <p className="font-semibold">{b.name}</p>
-                  <p className="text-sm text-muted-foreground">{b.note}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+        <section
+          className="relative isolate mt-14 overflow-clip rounded-3xl px-5 py-9 md:px-12 md:py-14"
+          aria-labelledby="quem"
+        >
+          <img
+            src={SHOP.teamBackdrop}
+            alt=""
+            width={1600}
+            height={900}
+            loading="lazy"
+            className="parallax-drift absolute inset-x-0 -top-[12%] -z-20 h-[124%] w-full object-cover"
+          />
+          <div
+            className="absolute inset-0 -z-10 bg-linear-to-b from-primary/80 via-primary/60 to-primary/85"
+            aria-hidden="true"
+          />
+          <div className="grid gap-7 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:items-end md:gap-12">
+            <div className="text-primary-foreground">
+              <h2 id="quem" className="scroll-mt-8 font-display text-2xl font-semibold md:text-4xl">
+                Quem corta
+              </h2>
+              <p className="mt-3 max-w-xs text-sm leading-relaxed text-primary-foreground/80 md:text-base">
+                Tem preferência? Escolhe na hora de marcar. Se não tiver, a gente te encaixa com
+                quem estiver livre.
+              </p>
+            </div>
+            <ul className="grid grid-cols-2 gap-3 md:gap-4">
+              {shop.barbers.map((b) => (
+                <li key={b.id} className="overflow-hidden rounded-2xl bg-card">
+                  {BARBER_PHOTOS[b.id] ? (
+                    <img
+                      src={BARBER_PHOTOS[b.id]}
+                      alt={b.name}
+                      width={560}
+                      height={560}
+                      loading="lazy"
+                      className="aspect-square w-full object-cover"
+                    />
+                  ) : (
+                    <div className="aspect-square w-full bg-brand-soft" />
+                  )}
+                  <div className="px-3.5 py-3">
+                    <p className="font-semibold leading-snug">{b.name}</p>
+                    <p className="mt-0.5 text-sm leading-snug text-muted-foreground">{b.note}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
         <div className="mt-14 grid gap-12 md:grid-cols-2">
