@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { ChevronLeft, ChevronRight, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 
@@ -19,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
+import { summarizeDay } from "@/lib/panel.functions";
 import {
   addDays,
   dayStartMs,
@@ -129,7 +131,7 @@ function Agenda() {
         supabase
           .from("appointments")
           .select(
-            "id, starts_at, ends_at, service_name, price_cents, customer_name, customer_whatsapp, status, barber_id",
+            "id, starts_at, ends_at, service_name, price_cents, customer_name, customer_whatsapp, status, barber_id, ai_summary",
           )
           .gte("starts_at", from)
           .lt("starts_at", to)
@@ -178,6 +180,26 @@ function Agenda() {
 
   const confirmed = day.data?.appointments.filter((a) => a.status === "confirmed") ?? [];
 
+  // Resumo por IA: pede só para agendamentos sem resumo, e cada um no máximo uma vez por visita.
+  const runSummaries = useServerFn(summarizeDay);
+  const summarize = useMutation({
+    mutationFn: (d: string) => runSummaries({ data: { date: d } }),
+    onSuccess: (result) => {
+      if (result.written > 0) void refresh();
+    },
+  });
+  const askedIds = useRef(new Set<string>());
+  const missingIds = confirmed.filter((a) => a.ai_summary === null).map((a) => a.id);
+  const toAsk = missingIds.filter((id) => !askedIds.current.has(id));
+  const toAskKey = toAsk.join(",");
+  const startSummaries = summarize.mutate;
+  const summarizing = summarize.isPending;
+  useEffect(() => {
+    if (toAskKey === "" || summarizing) return;
+    for (const id of toAskKey.split(",").slice(0, 6)) askedIds.current.add(id);
+    startSummaries(date);
+  }, [toAskKey, summarizing, date, startSummaries]);
+
   return (
     <main>
       <div className="flex items-center justify-between gap-2 rounded-2xl bg-secondary p-2">
@@ -185,7 +207,7 @@ function Agenda() {
           <ChevronLeft />
         </Button>
         <div className="min-w-0 text-center">
-          <h1 className="truncate font-display text-lg font-semibold capitalize">{formatDayLong(date)}</h1>
+          <h1 className="truncate font-display text-lg font-semibold first-letter:uppercase">{formatDayLong(date)}</h1>
           <button
             type="button"
             className="text-xs text-muted-foreground underline underline-offset-4"
@@ -235,6 +257,14 @@ function Agenda() {
                     <p className="text-sm text-muted-foreground">
                       {a.service_name} · {barberName(a.barber_id)} · {formatPrice(a.price_cents)}
                     </p>
+                    {cancelled ? null : a.ai_summary ? (
+                      <p className="mt-2 border-l-2 border-brand pl-3 text-sm leading-snug">
+                        <span className="sr-only">Resumo: </span>
+                        {a.ai_summary}
+                      </p>
+                    ) : summarizing && askedIds.current.has(a.id) ? (
+                      <p className="mt-2 text-sm text-muted-foreground">Escrevendo o resumo…</p>
+                    ) : null}
                     {cancelled ? (
                       <p className="mt-2 text-sm font-medium text-destructive">Cancelado</p>
                     ) : (

@@ -22,6 +22,13 @@
       "when": 1797193456100,
       "tag": "0002_tighten_public_catalog_read",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797195026023,
+      "tag": "0003_appointment_ai_summary",
+      "breakpoints": true
     }
   ]
 }

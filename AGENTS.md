@@ -36,3 +36,5 @@ use the editor.
 - Public availability reads occupied intervals through the `busy_intervals` SQL function, never the tables. Why: it exposes no customer data.
 - Panel access is granted by `claim_owner()` from the `panel_owner_emails` allowlist into `user_roles`; never by first-come or client checks. Why: only the owner's e-mail may manage the schedule.
 - `appointments` and `time_blocks` keep `external_calendar_event_id` (and `barbers.external_calendar_id`) for a future calendar sync; the app database stays the source of truth.
+- The owner is told about each booking by `notifyOwner` inside `createBooking`, after the insert and keyed by the appointment id; its result never changes the visitor's answer. Why: a booking must be kept even when the e-mail is not sent.
+- AI summaries of appointments are written by `summarizeDay` (owner-only server function, `src/lib/panel.functions.ts`) into `appointments.ai_summary`, never during `createBooking`, and the model receives no customer data. Why: the visitor must not wait on the model and customer data stays private.

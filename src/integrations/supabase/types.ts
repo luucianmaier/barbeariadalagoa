@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       appointments: {
         Row: {
+          ai_summary: string | null
           barber_chosen_by_customer: boolean
           barber_id: string
           cancelled_at: string | null
@@ -36,6 +37,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ai_summary?: string | null
           barber_chosen_by_customer?: boolean
           barber_id: string
           cancelled_at?: string | null
@@ -55,6 +57,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          ai_summary?: string | null
           barber_chosen_by_customer?: boolean
           barber_id?: string
           cancelled_at?: string | null

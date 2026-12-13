@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { loadDay, loadShopData } from "./booking.server";
-import { isBookableDate, normalizeWhatsapp } from "./schedule";
+import { notifyOwner } from "@lovable.dev/email-js";
+import { formatDayLong, formatPrice, isBookableDate, normalizeWhatsapp } from "./schedule";
 
 const dayInput = z.object({
   serviceId: z.string().uuid(),
@@ -24,6 +25,8 @@ const bookingInput = dayInput.extend({
   name: z.string().trim().min(2).max(80),
   whatsapp: z.string().trim().max(25),
   consent: z.literal(true),
+  /** Campo escondido: gente deixa vazio, robô preenche. */
+  website: z.string().max(200).optional(),
 });
 
 export type BookingResult =
@@ -75,12 +78,29 @@ export const createBooking = createServerFn({ method: "POST" })
         console.error("createBooking failed", error.code, error.message);
         throw new Error("Não foi possível salvar o agendamento.");
       }
+      const barberName = day.barbers.find((b) => b.id === barberId)?.name ?? "";
+      if (!data.website) {
+        // Aviso ao dono do projeto; o agendamento já está salvo, então uma falha aqui não o desfaz.
+        await notifyOwner(
+          {
+            subject: "Novo agendamento na barbearia",
+            text: [
+              `Serviço: ${day.service.name} (${formatPrice(day.service.price_cents)})`,
+              `Barbeiro: ${barberName}${data.barberId === null ? " (cliente sem preferência)" : ""}`,
+              `Quando: ${formatDayLong(data.date)} às ${data.time}`,
+              `Cliente: ${data.name}`,
+              `WhatsApp: +${whatsapp}`,
+            ].join("\n"),
+          },
+          { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: `booking-${row.id}` },
+        );
+      }
       return {
         ok: true,
         booking: {
           id: row.id,
           serviceName: day.service.name,
-          barberName: day.barbers.find((b) => b.id === barberId)?.name ?? "",
+          barberName,
           startsAt,
           priceCents: day.service.price_cents,
           durationMin: day.service.duration_min,

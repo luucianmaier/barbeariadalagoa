@@ -82,6 +82,7 @@ function Steps({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [consent, setConsent] = useState(false);
+  const [website, setWebsite] = useState("");
   const [booked, setBooked] = useState<Booked | null>(null);
 
   const service = shop.services.find((s) => s.id === serviceId) ?? null;
@@ -106,6 +107,7 @@ function Steps({
           name: name.trim(),
           whatsapp: phone,
           consent: true as const,
+          ...(website ? { website } : {}),
         },
       }),
     onSuccess: (result) => {
@@ -290,7 +292,7 @@ function Steps({
                 );
               })}
             </div>
-            <p className="mt-3 text-sm capitalize text-muted-foreground">{formatDayLong(date)}</p>
+            <p className="mt-3 text-sm text-muted-foreground first-letter:uppercase">{formatDayLong(date)}</p>
             <div className="mt-3">
               {slotsQuery.isPending ? (
                 <p className="text-sm text-muted-foreground">Olhando a agenda…</p>
@@ -337,12 +339,24 @@ function Steps({
               if (canSubmit) mutation.mutate();
             }}
           >
+            <div aria-hidden="true" className="absolute -left-[9999px] size-px overflow-hidden">
+              <label htmlFor="bk-website">Site</label>
+              <input
+                id="bk-website"
+                name="website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={website}
+                onChange={(e) => setWebsite(e.target.value)}
+              />
+            </div>
             <div className="rounded-2xl bg-secondary p-4 text-sm">
               <p className="font-semibold">
                 {service?.name} · {service ? formatPrice(service.price_cents) : ""}
               </p>
               <p className="text-muted-foreground">
-                <span className="capitalize">{formatDayLong(date)}</span> às {time} ·{" "}
+                <span className="inline-block first-letter:uppercase">{formatDayLong(date)}</span> às {time} ·{" "}
                 {barber?.name ?? "primeiro barbeiro livre"}
               </p>
             </div>
