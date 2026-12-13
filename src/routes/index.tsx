@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
-import { ArrowDown, Clock, MapPin, MessageCircle } from "lucide-react";
+import { ArrowDown, Clock, MapPin, MessageCircle, Navigation } from "lucide-react";
 
 import { BookingFlow } from "@/components/booking-flow";
 import { Button } from "@/components/ui/button";
@@ -46,6 +46,13 @@ const WEEK = [
   [6, "Sábado"],
   [0, "Domingo"],
 ] as const;
+
+const CONTACT_BUTTON =
+  "inline-flex h-12 items-center justify-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium transition-colors duration-200 hover:border-primary/40 hover:bg-secondary focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-hidden";
+const FOOTER_LABEL = "text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase";
+const FOOTER_LINK =
+  "underline decoration-border underline-offset-4 transition-colors duration-200 hover:text-foreground hover:decoration-brand";
+const MAP_EMBED_URL = `https://www.openstreetmap.org/export/embed.html?bbox=${SHOP.mapLng - 0.006}%2C${SHOP.mapLat - 0.004}%2C${SHOP.mapLng + 0.006}%2C${SHOP.mapLat + 0.004}&layer=mapnik&marker=${SHOP.mapLat}%2C${SHOP.mapLng}`;
 
 function Index() {
   const { data: shop } = useSuspenseQuery(shopQuery);
@@ -243,20 +250,39 @@ function Index() {
           </div>
         </section>
 
-        <div className="mt-14 grid gap-12 md:grid-cols-2">
+        <div className="mt-16 grid gap-14 md:grid-cols-2 md:gap-12">
           <section aria-labelledby="horarios">
             <h2 id="horarios" className="font-display text-2xl font-semibold">
               Horários
             </h2>
-            <dl className="mt-4 divide-y divide-border rounded-2xl border border-border bg-card">
+            <dl className="mt-5 divide-y divide-border rounded-2xl border border-border bg-card px-5">
               {WEEK.map(([weekday, label]) => {
                 const windows = shop.hours.filter((h) => h.weekday === weekday);
+                const isOpen = windows.length > 0;
                 return (
-                  <div key={weekday} className="flex items-baseline justify-between gap-4 px-4 py-3 text-sm">
-                    <dt className="font-medium">{label}</dt>
-                    <dd className={windows.length ? "tabular-nums" : "text-muted-foreground"}>
-                      {windows.length
-                        ? windows.map((w) => `${formatHour(w.opens)} às ${formatHour(w.closes)}`).join(" · ")
+                  <div
+                    key={weekday}
+                    className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-4 py-3.5 text-[0.9375rem]"
+                  >
+                    <dt
+                      className={cn(
+                        "flex items-center gap-2.5",
+                        isOpen ? "font-medium" : "text-muted-foreground",
+                      )}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn("size-1.5 shrink-0 rounded-full", isOpen ? "bg-brand" : "bg-border")}
+                      />
+                      {label}
+                    </dt>
+                    <dd className={cn("text-right tabular-nums", !isOpen && "text-muted-foreground")}>
+                      {isOpen
+                        ? windows.map((w) => (
+                            <span key={w.opens} className="block">
+                              {formatHour(w.opens)} às {formatHour(w.closes)}
+                            </span>
+                          ))
                         : "Fechado"}
                     </dd>
                   </div>
@@ -269,44 +295,85 @@ function Index() {
             <h2 id="onde-titulo" className="font-display text-2xl font-semibold">
               Onde fica
             </h2>
-            <p className="mt-4">
-              {SHOP.addressLine}
-              <br />
-              <span className="text-muted-foreground">{SHOP.addressCity}</span>
-            </p>
-            <iframe
-              title={`Mapa: ${SHOP.addressLine}`}
-              src={`https://www.google.com/maps?q=${encodeURIComponent(SHOP.mapQuery)}&output=embed`}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              className="mt-4 aspect-[4/3] w-full rounded-2xl border border-border"
-            />
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <Button asChild variant="outline" className="h-11">
-                <a href={mapUrl} target="_blank" rel="noreferrer">
-                  <MapPin aria-hidden="true" />
-                  Como chegar
-                </a>
-              </Button>
-              <Button asChild variant="outline" className="h-11">
-                <a href={`https://wa.me/${SHOP.whatsapp}`} target="_blank" rel="noreferrer">
-                  <MessageCircle aria-hidden="true" />
-                  WhatsApp
-                </a>
-              </Button>
+            <div className="mt-5 overflow-hidden rounded-2xl border border-border bg-card">
+              <iframe
+                title={`Mapa: ${SHOP.addressLine}`}
+                src={MAP_EMBED_URL}
+                loading="lazy"
+                className="block aspect-[4/3] w-full border-0"
+              />
+              <p className="flex items-start gap-2.5 border-t border-border px-5 py-4 text-[0.9375rem] leading-snug">
+                <MapPin aria-hidden="true" strokeWidth={1.5} className="mt-0.5 size-4 shrink-0 text-brand" />
+                <span>
+                  {SHOP.addressLine}
+                  <span className="block text-muted-foreground">{SHOP.addressCity}</span>
+                </span>
+              </p>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <a href={mapUrl} target="_blank" rel="noreferrer" className={CONTACT_BUTTON}>
+                <Navigation aria-hidden="true" strokeWidth={1.5} className="size-4 shrink-0" />
+                Como chegar
+              </a>
+              <a
+                href={`https://wa.me/${SHOP.whatsapp}`}
+                target="_blank"
+                rel="noreferrer"
+                className={CONTACT_BUTTON}
+              >
+                <MessageCircle aria-hidden="true" strokeWidth={1.5} className="size-4 shrink-0" />
+                WhatsApp
+              </a>
             </div>
           </section>
         </div>
       </main>
 
-      <footer className="mx-auto mt-16 max-w-5xl border-t border-border px-5 py-6 text-sm text-muted-foreground">
-        <p>
-          {SHOP.name} · {SHOP.whatsappDisplay} · {SHOP.instagram}
-        </p>
-        <p className="mt-1">Site de demonstração: nome, endereço, fotos e preços são de exemplo.</p>
-        <Link to="/painel" className="mt-3 inline-block underline underline-offset-4">
-          Painel da barbearia
-        </Link>
+      <footer className="mx-auto mt-20 max-w-5xl px-5">
+        <div className="grid gap-10 border-t border-border py-10 text-sm md:grid-cols-[1.2fr_1fr_1fr] md:gap-12">
+          <div>
+            <p className="font-display text-xl font-semibold tracking-tight">{SHOP.name}</p>
+            <p className="mt-2 leading-relaxed text-muted-foreground">
+              {SHOP.addressLine}
+              <br />
+              {SHOP.addressCity}
+            </p>
+          </div>
+          <div>
+            <h2 className={FOOTER_LABEL}>Contato</h2>
+            <ul className="mt-3 space-y-2">
+              <li>
+                <a
+                  href={`https://wa.me/${SHOP.whatsapp}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={FOOTER_LINK}
+                >
+                  WhatsApp {SHOP.whatsappDisplay}
+                </a>
+              </li>
+              <li>
+                <a href={SHOP.instagramUrl} target="_blank" rel="noreferrer" className={FOOTER_LINK}>
+                  Instagram {SHOP.instagram}
+                </a>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <h2 className={FOOTER_LABEL}>Site de demonstração</h2>
+            <p className="mt-3 leading-relaxed text-muted-foreground">
+              Nome, endereço, fotos, serviços e preços desta página são de exemplo.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-border py-5 text-xs text-muted-foreground">
+          <p>
+            {SHOP.name} · {SHOP.city}
+          </p>
+          <Link to="/painel" className={FOOTER_LINK}>
+            Painel da barbearia
+          </Link>
+        </div>
       </footer>
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">

@@ -12,10 +12,14 @@ export const SHOP = {
   addressCity: "Guarapuava, PR · 85010-290",
   /** Texto usado para localizar o endereço no mapa. */
   mapQuery: "Rua Saldanha Marinho, 1480, Centro, Guarapuava, PR",
+  /** Ponto do alfinete no mapa da página (latitude e longitude do endereço). */
+  mapLat: -25.3945238,
+  mapLng: -51.4699484,
   /** WhatsApp da barbearia, só números, com 55 + DDD. */
   whatsapp: "5542984217498",
   whatsappDisplay: "(42) 98421-7498",
   instagram: "@barbeariadalagoa",
+  instagramUrl: "https://www.instagram.com/barbeariadalagoa",
   /** Foto principal (fachada ou interior). */
   heroPhoto,
   /** Foto de fundo da seção "Quem corta" (detalhe do espaço, sem pessoas). */
