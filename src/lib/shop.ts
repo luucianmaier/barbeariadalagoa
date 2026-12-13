@@ -12,8 +12,8 @@ export const SHOP = {
   /** Texto usado para localizar o endereço no mapa. */
   mapQuery: "Rua Saldanha Marinho, 1480, Centro, Guarapuava, PR",
   /** WhatsApp da barbearia, só números, com 55 + DDD. */
-  whatsapp: "5542999990000",
-  whatsappDisplay: "(42) 99999-0000",
+  whatsapp: "5542984217498",
+  whatsappDisplay: "(42) 98421-7498",
   instagram: "@barbeariadalagoa",
   /** Foto principal (fachada ou interior). */
   heroPhoto,
