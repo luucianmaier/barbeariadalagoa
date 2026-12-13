@@ -15,6 +15,13 @@
       "when": 1797192278172,
       "tag": "0001_panel_owner_allowlist",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797193456100,
+      "tag": "0002_tighten_public_catalog_read",
+      "breakpoints": true
     }
   ]
 }
