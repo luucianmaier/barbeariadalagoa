@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Shop identity (name, address, phone, map, photos) lives only in `src/lib/shop.ts`; services, barbers and opening hours live in the database. Why: sample data must be swappable in one place.
+- All slot/time math lives in `src/lib/schedule.ts` (pure, tested in `src/test/schedule.test.ts`) using the shop's fixed UTC offset. Why: the same rules run for availability and for booking validation.
+- Public bookings are inserted only by `createBooking` (server function, service client) after recomputing free slots; visitors have no direct table access to `appointments`. Why: customer data stays private and conflicts are rejected server-side (plus a DB exclusion constraint).
+- Public availability reads occupied intervals through the `busy_intervals` SQL function, never the tables. Why: it exposes no customer data.
+- Panel access is granted by `claim_owner()` from the `panel_owner_emails` allowlist into `user_roles`; never by first-come or client checks. Why: only the owner's e-mail may manage the schedule.
+- `appointments` and `time_blocks` keep `external_calendar_event_id` (and `barbers.external_calendar_id`) for a future calendar sync; the app database stays the source of truth.

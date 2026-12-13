@@ -1,0 +1,26 @@
+// DADOS DE EXEMPLO — troque tudo aqui pelos dados reais da barbearia.
+// Serviços, barbeiros e horários de funcionamento ficam no banco de dados.
+import heroPhoto from "@/assets/hero-barbearia.jpg";
+import marceloPhoto from "@/assets/barbeiro-marcelo.jpg";
+import duduPhoto from "@/assets/barbeiro-dudu.jpg";
+
+export const SHOP = {
+  name: "Barbearia da Lagoa",
+  city: "Guarapuava · PR",
+  addressLine: "Rua Saldanha Marinho, 1480 — Centro",
+  addressCity: "Guarapuava, PR · 85010-290",
+  /** Texto usado para localizar o endereço no mapa. */
+  mapQuery: "Rua Saldanha Marinho, 1480, Centro, Guarapuava, PR",
+  /** WhatsApp da barbearia, só números, com 55 + DDD. */
+  whatsapp: "5542999990000",
+  whatsappDisplay: "(42) 99999-0000",
+  instagram: "@barbeariadalagoa",
+  /** Foto principal (fachada ou interior). */
+  heroPhoto,
+} as const;
+
+/** Foto de cada barbeiro, pelo id do barbeiro no banco. */
+export const BARBER_PHOTOS: Record<string, string> = {
+  "11111111-1111-4111-8111-111111111111": marceloPhoto,
+  "22222222-2222-4222-8222-222222222222": duduPhoto,
+};
