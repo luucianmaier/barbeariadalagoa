@@ -111,6 +111,7 @@ export type Database = {
           id: string
           name: string
           note: string
+          photo_url: string | null
           shop_id: string
           sort_order: number
         }
@@ -122,6 +123,7 @@ export type Database = {
           id?: string
           name: string
           note?: string
+          photo_url?: string | null
           shop_id?: string
           sort_order?: number
         }
@@ -132,6 +134,7 @@ export type Database = {
           id?: string
           name?: string
           note?: string
+          photo_url?: string | null
           shop_id?: string
           sort_order?: number
         }
@@ -250,31 +253,97 @@ export type Database = {
           },
         ]
       }
-      shops: {
+      shop_members: {
         Row: {
           created_at: string
-          id: string
-          name: string
-          owner_email: string | null
-          slug: string
-          status: string
+          shop_id: string
+          user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          shop_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          shop_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_members_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shops: {
+        Row: {
+          address_city: string
+          address_line: string
+          city: string
+          created_at: string
+          domain: string | null
+          hero_photo_url: string | null
+          id: string
+          instagram: string
+          instagram_url: string
+          map_lat: number | null
+          map_lng: number | null
+          map_query: string
+          name: string
+          owner_email: string | null
+          slug: string
+          status: string
+          team_backdrop_url: string | null
+          whatsapp: string
+          whatsapp_display: string
+        }
+        ComputedFields: never
+        Insert: {
+          address_city?: string
+          address_line?: string
+          city?: string
+          created_at?: string
+          domain?: string | null
+          hero_photo_url?: string | null
           id?: string
+          instagram?: string
+          instagram_url?: string
+          map_lat?: number | null
+          map_lng?: number | null
+          map_query?: string
           name: string
           owner_email?: string | null
           slug: string
           status?: string
+          team_backdrop_url?: string | null
+          whatsapp?: string
+          whatsapp_display?: string
         }
         Update: {
+          address_city?: string
+          address_line?: string
+          city?: string
           created_at?: string
+          domain?: string | null
+          hero_photo_url?: string | null
           id?: string
+          instagram?: string
+          instagram_url?: string
+          map_lat?: number | null
+          map_lng?: number | null
+          map_query?: string
           name?: string
           owner_email?: string | null
           slug?: string
           status?: string
+          team_backdrop_url?: string | null
+          whatsapp?: string
+          whatsapp_display?: string
         }
         Relationships: []
       }
@@ -351,14 +420,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      busy_intervals: {
-        Args: { _from: string; _to: string }
-        Returns: {
-          barber_id: string
-          ends_at: string
-          starts_at: string
-        }[]
-      }
+      busy_intervals:
+        | {
+            Args: { _from: string; _to: string }
+            Returns: {
+              barber_id: string
+              ends_at: string
+              starts_at: string
+            }[]
+          }
+        | {
+            Args: { _from: string; _shop_id: string; _to: string }
+            Returns: {
+              barber_id: string
+              ends_at: string
+              starts_at: string
+            }[]
+          }
       claim_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
@@ -367,6 +445,27 @@ export type Database = {
         }
         Returns: boolean
       }
+      shop_for_host: {
+        Args: { _host: string }
+        Returns: {
+          address_city: string
+          address_line: string
+          city: string
+          hero_photo_url: string
+          id: string
+          instagram: string
+          instagram_url: string
+          map_lat: number
+          map_lng: number
+          map_query: string
+          name: string
+          slug: string
+          team_backdrop_url: string
+          whatsapp: string
+          whatsapp_display: string
+        }[]
+      }
+      user_shop_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
     }
     Enums: {
       app_role: "admin"

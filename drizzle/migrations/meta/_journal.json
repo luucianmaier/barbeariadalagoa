@@ -36,6 +36,13 @@
       "when": 1797197001081,
       "tag": "0004_shops_registry",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797547153313,
+      "tag": "0005_shops_identity_domain_members",
+      "breakpoints": true
     }
   ]
 }
