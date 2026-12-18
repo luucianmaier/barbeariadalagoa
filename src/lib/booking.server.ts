@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { getRequestHost } from "@tanstack/react-start/server";
 import type { Database } from "@/integrations/supabase/types";
 import { computeSlots, dayStartMs, weekdayOf, type Busy } from "./schedule";
 
@@ -17,21 +18,92 @@ export function publicDb() {
   });
 }
 
-export async function loadShopData() {
+/** Endereço usado quando o pedido não informa o host (só em desenvolvimento). */
+const DEV_FALLBACK_HOST = "barbeariadalagoa.lovable.app";
+
+/** Host do pedido atual, sem porta e sem "www.". */
+export function requestHost(): string {
+  let host = "";
+  try {
+    host = getRequestHost();
+  } catch {
+    host = "";
+  }
+  const clean = host.trim().toLowerCase().replace(/:\d+$/, "").replace(/^www\./, "");
+  return clean === "" ? DEV_FALLBACK_HOST : clean;
+}
+
+export type ShopIdentity = {
+  id: string;
+  slug: string;
+  name: string;
+  city: string;
+  address_line: string;
+  address_city: string;
+  map_query: string;
+  map_lat: number | null;
+  map_lng: number | null;
+  whatsapp: string;
+  whatsapp_display: string;
+  instagram: string;
+  instagram_url: string;
+  hero_photo_url: string | null;
+  team_backdrop_url: string | null;
+};
+
+/** Dados públicos da barbearia que atende no host informado. */
+export async function loadShopIdentity(host: string): Promise<ShopIdentity> {
+  const { data, error } = await publicDb().rpc("shop_for_host", { _host: host });
+  const row = data?.[0];
+  if (error || !row) {
+    if (error) console.error("shop_for_host failed", error.code, error.message);
+    throw new Error("Não foi possível carregar os dados da barbearia.");
+  }
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    city: row.city,
+    address_line: row.address_line,
+    address_city: row.address_city,
+    map_query: row.map_query,
+    map_lat: row.map_lat,
+    map_lng: row.map_lng,
+    whatsapp: row.whatsapp,
+    whatsapp_display: row.whatsapp_display,
+    instagram: row.instagram,
+    instagram_url: row.instagram_url,
+    hero_photo_url: row.hero_photo_url,
+    team_backdrop_url: row.team_backdrop_url,
+  };
+}
+
+export async function loadShopDataByShopId(shopId: string) {
   const db = publicDb();
   const [services, barbers, hours] = await Promise.all([
     db
       .from("services")
       .select("id, name, description, duration_min, price_cents")
+      .eq("shop_id", shopId)
       .eq("active", true)
       .order("sort_order"),
-    db.from("barbers").select("id, name, note").eq("active", true).order("sort_order"),
-    db.from("business_hours").select("weekday, opens, closes").order("weekday").order("opens"),
+    db.from("barbers").select("id, name, note").eq("shop_id", shopId).eq("active", true).order("sort_order"),
+    db
+      .from("business_hours")
+      .select("weekday, opens, closes")
+      .eq("shop_id", shopId)
+      .order("weekday")
+      .order("opens"),
   ]);
   if (services.error) throw services.error;
   if (barbers.error) throw barbers.error;
   if (hours.error) throw hours.error;
   return { services: services.data, barbers: barbers.data, hours: hours.data };
+}
+
+export async function loadShopData(host: string) {
+  const identity = await loadShopIdentity(host);
+  return loadShopDataByShopId(identity.id);
 }
 
 /** Serviço, barbeiros possíveis e horários livres de um dia. null se o serviço/barbeiro não existe. */

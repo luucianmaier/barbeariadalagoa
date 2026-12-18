@@ -9,7 +9,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { createBooking, getAvailability, type BookingResult } from "@/lib/booking.functions";
+import {
+  createBooking,
+  getAvailability,
+  type BookingResult,
+  type ShopIdentity,
+} from "@/lib/booking.functions";
 import {
   addDays,
   formatDayLong,
@@ -22,7 +27,7 @@ import {
   shopToday,
   weekdayOf,
 } from "@/lib/schedule";
-import { BARBER_PHOTOS, SHOP } from "@/lib/shop";
+import { BARBER_PHOTOS } from "@/lib/shop";
 import { cn } from "@/lib/utils";
 
 export type ShopData = {
@@ -35,10 +40,11 @@ type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   shop: ShopData;
+  shopIdentity: ShopIdentity;
   initialServiceId: string | null;
 };
 
-export function BookingFlow({ open, onOpenChange, shop, initialServiceId }: Props) {
+export function BookingFlow({ open, onOpenChange, shop, shopIdentity, initialServiceId }: Props) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -46,7 +52,12 @@ export function BookingFlow({ open, onOpenChange, shop, initialServiceId }: Prop
         className="mx-auto flex h-[92dvh] max-w-xl flex-col gap-0 rounded-t-3xl p-0"
       >
         {open ? (
-          <Steps shop={shop} initialServiceId={initialServiceId} onClose={() => onOpenChange(false)} />
+          <Steps
+            shop={shop}
+            shopIdentity={shopIdentity}
+            initialServiceId={initialServiceId}
+            onClose={() => onOpenChange(false)}
+          />
         ) : null}
       </SheetContent>
     </Sheet>
@@ -58,10 +69,12 @@ type Booked = Extract<BookingResult, { ok: true }>["booking"];
 
 function Steps({
   shop,
+  shopIdentity,
   initialServiceId,
   onClose,
 }: {
   shop: ShopData;
+  shopIdentity: ShopIdentity;
   initialServiceId: string | null;
   onClose: () => void;
 }) {
@@ -150,7 +163,7 @@ function Steps({
             <Row label="Barbeiro" value={booked.barberName} />
             <Row label="Quando" value={when} />
             <Row label="Valor" value={`${formatPrice(booked.priceCents)} (paga na hora)`} />
-            <Row label="Onde" value={SHOP.addressLine} />
+            <Row label="Onde" value={shopIdentity.address_line} />
           </dl>
           <p className="mt-4 text-sm text-muted-foreground">
             Mande a mensagem abaixo pra gente no WhatsApp. Assim você fica com o combinado salvo na
@@ -160,7 +173,7 @@ function Steps({
         <div className="grid gap-2 border-t border-border p-4">
           <Button asChild variant="brand" className="h-12 text-base">
             <a
-              href={`https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(message)}`}
+              href={`https://wa.me/${shopIdentity.whatsapp}?text=${encodeURIComponent(message)}`}
               target="_blank"
               rel="noreferrer"
             >

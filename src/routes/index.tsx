@@ -7,21 +7,30 @@ import { BookingFlow } from "@/components/booking-flow";
 import { Button } from "@/components/ui/button";
 import { getShopData } from "@/lib/booking.functions";
 import { formatDuration, formatHour, formatPrice } from "@/lib/schedule";
-import { BARBER_PHOTOS, SHOP } from "@/lib/shop";
+import heroFallback from "@/assets/hero-barbearia.jpg";
+import teamFallback from "@/assets/fundo-equipe.jpg";
+import { BARBER_PHOTOS } from "@/lib/shop";
+import { shopIdentityQuery } from "@/lib/shop-queries";
 import { cn } from "@/lib/utils";
 
 const shopQuery = queryOptions({ queryKey: ["shop"], queryFn: () => getShopData() });
-const TITLE = `${SHOP.name} — Guarapuava | Agende seu horário`;
+const titleFor = (name: string) => `${name} — Guarapuava | Agende seu horário`;
 const DESCRIPTION =
   "Barbearia no Centro de Guarapuava. Veja serviços, preços e horários e marque seu corte pelo celular, sem fila.";
 
 export const Route = createFileRoute("/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(shopQuery),
-  head: () => ({
+  loader: async ({ context }) => {
+    const [identity] = await Promise.all([
+      context.queryClient.ensureQueryData(shopIdentityQuery),
+      context.queryClient.ensureQueryData(shopQuery),
+    ]);
+    return { identity };
+  },
+  head: ({ loaderData }) => ({
     meta: [
-      { title: TITLE },
+      { title: titleFor(loaderData?.identity.name ?? "Barbearia") },
       { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
+      { property: "og:title", content: titleFor(loaderData?.identity.name ?? "Barbearia") },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -52,23 +61,27 @@ const CONTACT_BUTTON =
 const FOOTER_LABEL = "text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase";
 const FOOTER_LINK =
   "underline decoration-border underline-offset-4 transition-colors duration-200 hover:text-foreground hover:decoration-brand";
-const MAP_EMBED_URL = `https://www.openstreetmap.org/export/embed.html?bbox=${SHOP.mapLng - 0.006}%2C${SHOP.mapLat - 0.004}%2C${SHOP.mapLng + 0.006}%2C${SHOP.mapLat + 0.004}&layer=mapnik&marker=${SHOP.mapLat}%2C${SHOP.mapLng}`;
 
 function Index() {
   const { data: shop } = useSuspenseQuery(shopQuery);
+  const { data: identity } = useSuspenseQuery(shopIdentityQuery);
+  const mapEmbedUrl =
+    identity.map_lat !== null && identity.map_lng !== null
+      ? `https://www.openstreetmap.org/export/embed.html?bbox=${identity.map_lng - 0.006}%2C${identity.map_lat - 0.004}%2C${identity.map_lng + 0.006}%2C${identity.map_lat + 0.004}&layer=mapnik&marker=${identity.map_lat}%2C${identity.map_lng}`
+      : null;
   const [open, setOpen] = useState(false);
   const [serviceId, setServiceId] = useState<string | null>(null);
   const startBooking = (id: string | null) => {
     setServiceId(id);
     setOpen(true);
   };
-  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SHOP.mapQuery)}`;
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(identity.map_query)}`;
 
   return (
     <div className="min-h-screen pb-28">
       <header className="mx-auto max-w-5xl px-5">
         <div className="flex items-baseline justify-between gap-4 border-b border-border py-5 md:grid md:grid-cols-[1fr_auto_1fr]">
-          <p className="font-display text-xl font-semibold tracking-tight">{SHOP.name}</p>
+          <p className="font-display text-xl font-semibold tracking-tight">{identity.name}</p>
           <nav aria-label="Principal" className="hidden items-baseline gap-8 text-sm md:flex">
             <a href="#servicos" className="text-muted-foreground transition-colors hover:text-foreground">
               Serviços
@@ -84,7 +97,7 @@ function Index() {
               Agendar
             </button>
           </nav>
-          <p className="text-sm text-muted-foreground md:text-right">{SHOP.city}</p>
+          <p className="text-sm text-muted-foreground md:text-right">{identity.city}</p>
         </div>
       </header>
 
@@ -92,8 +105,8 @@ function Index() {
         <section className="grid gap-8 pt-6 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:items-center md:gap-14 md:pt-12">
           <figure className="md:order-2">
             <img
-              src={SHOP.heroPhoto}
-              alt={`Interior da ${SHOP.name}`}
+              src={identity.hero_photo_url ?? heroFallback}
+              alt={`Interior da ${identity.name}`}
               width={1152}
               height={1440}
               fetchPriority="high"
@@ -141,7 +154,7 @@ function Index() {
             <p className="mt-9 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 border-t border-border pt-5 text-sm">
               <MapPin className="mt-0.5 size-4 text-brand" strokeWidth={1.5} aria-hidden="true" />
               <span className="min-w-0">
-                {SHOP.addressLine}
+                {identity.address_line}
                 <br />
                 <a
                   href="#onde"
@@ -206,7 +219,7 @@ function Index() {
           aria-labelledby="quem"
         >
           <img
-            src={SHOP.teamBackdrop}
+            src={identity.team_backdrop_url ?? teamFallback}
             alt=""
             width={1600}
             height={900}
@@ -298,17 +311,19 @@ function Index() {
               Onde fica
             </h2>
             <div className="mt-5 overflow-hidden rounded-2xl border border-border bg-card">
-              <iframe
-                title={`Mapa: ${SHOP.addressLine}`}
-                src={MAP_EMBED_URL}
-                loading="lazy"
-                className="block aspect-[4/3] w-full border-0"
-              />
+              {mapEmbedUrl ? (
+                <iframe
+                  title={`Mapa: ${identity.address_line}`}
+                  src={mapEmbedUrl}
+                  loading="lazy"
+                  className="block aspect-[4/3] w-full border-0"
+                />
+              ) : null}
               <p className="flex items-start gap-2.5 border-t border-border px-5 py-4 text-[0.9375rem] leading-snug">
                 <MapPin aria-hidden="true" strokeWidth={1.5} className="mt-0.5 size-4 shrink-0 text-brand" />
                 <span>
-                  {SHOP.addressLine}
-                  <span className="block text-muted-foreground">{SHOP.addressCity}</span>
+                  {identity.address_line}
+                  <span className="block text-muted-foreground">{identity.address_city}</span>
                 </span>
               </p>
             </div>
@@ -318,7 +333,7 @@ function Index() {
                 Como chegar
               </a>
               <a
-                href={`https://wa.me/${SHOP.whatsapp}`}
+                href={`https://wa.me/${identity.whatsapp}`}
                 target="_blank"
                 rel="noreferrer"
                 className={CONTACT_BUTTON}
@@ -334,11 +349,11 @@ function Index() {
       <footer className="mx-auto mt-20 max-w-5xl px-5">
         <div className="grid gap-10 border-t border-border py-10 text-sm md:grid-cols-[1.2fr_1fr_1fr] md:gap-12">
           <div>
-            <p className="font-display text-xl font-semibold tracking-tight">{SHOP.name}</p>
+            <p className="font-display text-xl font-semibold tracking-tight">{identity.name}</p>
             <p className="mt-2 leading-relaxed text-muted-foreground">
-              {SHOP.addressLine}
+              {identity.address_line}
               <br />
-              {SHOP.addressCity}
+              {identity.address_city}
             </p>
           </div>
           <div>
@@ -346,17 +361,17 @@ function Index() {
             <ul className="mt-3 space-y-2">
               <li>
                 <a
-                  href={`https://wa.me/${SHOP.whatsapp}`}
+                  href={`https://wa.me/${identity.whatsapp}`}
                   target="_blank"
                   rel="noreferrer"
                   className={FOOTER_LINK}
                 >
-                  WhatsApp {SHOP.whatsappDisplay}
+                  WhatsApp {identity.whatsapp_display}
                 </a>
               </li>
               <li>
-                <a href={SHOP.instagramUrl} target="_blank" rel="noreferrer" className={FOOTER_LINK}>
-                  Instagram {SHOP.instagram}
+                <a href={identity.instagram_url} target="_blank" rel="noreferrer" className={FOOTER_LINK}>
+                  Instagram {identity.instagram}
                 </a>
               </li>
             </ul>
@@ -370,7 +385,7 @@ function Index() {
         </div>
         <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t border-border py-5 text-xs text-muted-foreground">
           <p>
-            {SHOP.name} · {SHOP.city}
+            {identity.name} · {identity.city}
           </p>
           <Link to="/painel" className={FOOTER_LINK}>
             Painel da barbearia
@@ -384,7 +399,13 @@ function Index() {
         </Button>
       </div>
 
-      <BookingFlow open={open} onOpenChange={setOpen} shop={shop} initialServiceId={serviceId} />
+      <BookingFlow
+        open={open}
+        onOpenChange={setOpen}
+        shop={shop}
+        shopIdentity={identity}
+        initialServiceId={serviceId}
+      />
     </div>
   );
 }

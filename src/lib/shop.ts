@@ -1,3 +1,4 @@
+// FALLBACK DE DESENVOLVIMENTO — não usar em produção. Os dados reais vêm da tabela public.shops via shop_for_host.
 // DADOS DE EXEMPLO — troque tudo aqui pelos dados reais da barbearia.
 // Serviços, barbeiros e horários de funcionamento ficam no banco de dados.
 import heroPhoto from "@/assets/hero-barbearia.jpg";

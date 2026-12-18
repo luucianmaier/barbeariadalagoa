@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { loadDay, loadShopData } from "./booking.server";
+import { loadDay, loadShopData, loadShopIdentity, requestHost, type ShopIdentity } from "./booking.server";
 import { notifyOwner } from "@lovable.dev/email-js";
 import { formatDayLong, formatPrice, isBookableDate, normalizeWhatsapp } from "./schedule";
 
@@ -10,7 +10,14 @@ const dayInput = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
 
-export const getShopData = createServerFn({ method: "GET" }).handler(async () => loadShopData());
+export type { ShopIdentity };
+
+/** Dados públicos da barbearia servida no endereço do pedido. */
+export const getShopIdentity = createServerFn({ method: "GET" }).handler(async () =>
+  loadShopIdentity(requestHost()),
+);
+
+export const getShopData = createServerFn({ method: "GET" }).handler(async () => loadShopData(requestHost()));
 
 export const getAvailability = createServerFn({ method: "GET" })
   .inputValidator((d) => dayInput.parse(d))
@@ -80,20 +87,24 @@ export const createBooking = createServerFn({ method: "POST" })
       }
       const barberName = day.barbers.find((b) => b.id === barberId)?.name ?? "";
       if (!data.website) {
-        // Aviso ao dono do projeto; o agendamento já está salvo, então uma falha aqui não o desfaz.
-        await notifyOwner(
-          {
-            subject: "Novo agendamento na barbearia",
-            text: [
-              `Serviço: ${day.service.name} (${formatPrice(day.service.price_cents)})`,
-              `Barbeiro: ${barberName}${data.barberId === null ? " (cliente sem preferência)" : ""}`,
-              `Quando: ${formatDayLong(data.date)} às ${data.time}`,
-              `Cliente: ${data.name}`,
-              `WhatsApp: +${whatsapp}`,
-            ].join("\n"),
-          },
-          { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: `booking-${row.id}` },
-        );
+        // O agendamento já está salvo; uma falha no aviso por e-mail não deve desfazer o agendamento.
+        try {
+          await notifyOwner(
+            {
+              subject: "Novo agendamento na barbearia",
+              text: [
+                `Serviço: ${day.service.name} (${formatPrice(day.service.price_cents)})`,
+                `Barbeiro: ${barberName}${data.barberId === null ? " (cliente sem preferência)" : ""}`,
+                `Quando: ${formatDayLong(data.date)} às ${data.time}`,
+                `Cliente: ${data.name}`,
+                `WhatsApp: +${whatsapp}`,
+              ].join("\n"),
+            },
+            { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: `booking-${row.id}` },
+          );
+        } catch (error) {
+          console.error("notifyOwner failed", error);
+        }
       }
       return {
         ok: true,

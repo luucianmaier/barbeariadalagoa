@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, type ErrorComponentProps } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronLeft, ChevronRight, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -30,28 +30,37 @@ import {
   SHOP_UTC_OFFSET,
   shopToday,
 } from "@/lib/schedule";
-import { SHOP } from "@/lib/shop";
+import { shopIdentityQuery } from "@/lib/shop-queries";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/painel")({
-  head: () => ({
+  loader: ({ context }) => context.queryClient.ensureQueryData(shopIdentityQuery),
+  head: ({ loaderData }) => ({
     meta: [
-      { title: `Painel — ${SHOP.name}` },
+      { title: `Painel — ${loaderData?.name ?? "Barbearia"}` },
       { name: "description", content: "Agenda do dia, cancelamentos e bloqueios de horário." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: `Painel — ${SHOP.name}` },
+      { property: "og:title", content: `Painel — ${loaderData?.name ?? "Barbearia"}` },
       { property: "og:description", content: "Agenda do dia, cancelamentos e bloqueios de horário." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Painel,
+  errorComponent: ({ reset }: ErrorComponentProps) => (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+      <p>O painel não carregou. Tenta de novo?</p>
+      <Button onClick={reset}>Recarregar</Button>
+    </div>
+  ),
+  notFoundComponent: () => <p className="p-6">Página não encontrada.</p>,
 });
 
 function Painel() {
   const { userEmail } = Route.useRouteContext();
   const navigate = Route.useNavigate();
   const queryClient = useQueryClient();
+  const { data: shopIdentity } = useSuspenseQuery(shopIdentityQuery);
 
   const owner = useQuery({
     queryKey: ["panel", "owner"],
@@ -73,7 +82,7 @@ function Painel() {
     <div className="mx-auto min-h-screen max-w-2xl px-4 pb-16">
       <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-4">
         <div className="min-w-0">
-          <p className="truncate font-display text-lg font-semibold">Painel · {SHOP.name}</p>
+          <p className="truncate font-display text-lg font-semibold">Painel · {shopIdentity.name}</p>
           <p className="truncate text-xs text-muted-foreground">{userEmail}</p>
         </div>
         <div className="flex shrink-0 gap-2">
@@ -109,6 +118,7 @@ function Painel() {
 
 function Agenda() {
   const queryClient = useQueryClient();
+  const { data: shopIdentity } = useSuspenseQuery(shopIdentityQuery);
   const [date, setDate] = useState(() => shopToday(Date.now()));
   const from = new Date(dayStartMs(date)).toISOString();
   const to = new Date(dayStartMs(date) + 86_400_000).toISOString();
@@ -237,7 +247,7 @@ function Agenda() {
           <ul className="mt-3 grid gap-2">
             {day.data.appointments.map((a) => {
               const cancelled = a.status === "cancelled";
-              const msg = `Oi, ${a.customer_name}! Aqui é da ${SHOP.name}. Confirmando: ${a.service_name} com ${barberName(a.barber_id)}, ${formatDayLong(date)} às ${formatTime(a.starts_at)}.`;
+              const msg = `Oi, ${a.customer_name}! Aqui é da ${shopIdentity.name}. Confirmando: ${a.service_name} com ${barberName(a.barber_id)}, ${formatDayLong(date)} às ${formatTime(a.starts_at)}.`;
               return (
                 <li
                   key={a.id}

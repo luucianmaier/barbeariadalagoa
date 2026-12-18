@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, redirect, type ErrorComponentProps } from "@tanstack/react-router";
 import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { lovable } from "@/integrations/lovable/index";
 import { supabase } from "@/integrations/supabase/client";
-import { SHOP } from "@/lib/shop";
+import { shopIdentityQuery } from "@/lib/shop-queries";
 
 export const Route = createFileRoute("/auth")({
   beforeLoad: async () => {
@@ -14,22 +15,31 @@ export const Route = createFileRoute("/auth")({
     const { data } = await supabase.auth.getSession();
     if (data.session) throw redirect({ to: "/painel" });
   },
-  head: () => ({
+  loader: ({ context }) => context.queryClient.ensureQueryData(shopIdentityQuery),
+  head: ({ loaderData }) => ({
     meta: [
-      { title: `Entrar no painel — ${SHOP.name}` },
+      { title: `Entrar no painel — ${loaderData?.name ?? "Barbearia"}` },
       { name: "description", content: "Acesso do dono à agenda da barbearia." },
       { name: "robots", content: "noindex" },
-      { property: "og:title", content: `Entrar no painel — ${SHOP.name}` },
+      { property: "og:title", content: `Entrar no painel — ${loaderData?.name ?? "Barbearia"}` },
       { property: "og:description", content: "Acesso do dono à agenda da barbearia." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuthPage,
+  errorComponent: ({ reset }: ErrorComponentProps) => (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+      <p>A página não carregou. Tenta de novo?</p>
+      <Button onClick={reset}>Recarregar</Button>
+    </div>
+  ),
+  notFoundComponent: () => <p className="p-6">Página não encontrada.</p>,
 });
 
 function AuthPage() {
   const navigate = Route.useNavigate();
+  const { data: shopIdentity } = useSuspenseQuery(shopIdentityQuery);
   const [busy, setBusy] = useState(false);
 
   async function signIn(provider: "google" | "lovable") {
@@ -48,7 +58,7 @@ function AuthPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6">
-      <p className="font-display text-xl font-semibold">{SHOP.name}</p>
+      <p className="font-display text-xl font-semibold">{shopIdentity.name}</p>
       <h1 className="mt-6 font-display text-3xl font-semibold">Painel da barbearia</h1>
       <p className="mt-2 text-muted-foreground">
         Área do dono para ver a agenda, cancelar e bloquear horários. Só o e-mail liberado entra.
